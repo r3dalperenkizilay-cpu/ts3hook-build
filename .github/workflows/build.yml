@@ -9,27 +9,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure and Build
-        shell: pwsh
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+
+      - name: Configure and Build with MinGW
+        shell: msys2 {0}
         run: |
-          $cmakeFile = Get-ChildItem -Recurse -Filter "CMakeLists.txt" |
-            Where-Object { $_.FullName -notmatch "minhook" } |
-            Select-Object -First 1
-
-          if (-not $cmakeFile) {
-            Write-Output "CMakeLists.txt bulunamadi"
+          set -e
+          CMAKE_FILE=$(find . -name "CMakeLists.txt" ! -path "*minhook*" | head -n 1)
+          if [ -z "$CMAKE_FILE" ]; then
+            echo "CMakeLists.txt bulunamadi"
             exit 1
-          }
-
-          Write-Output "Proje dizini: $($cmakeFile.DirectoryName)"
-          cmake -S $cmakeFile.DirectoryName -B build -A x64
+          fi
+          SRC_DIR=$(dirname "$CMAKE_FILE")
+          echo "Proje dizini: $SRC_DIR"
+          cmake -S "$SRC_DIR" -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ts3hook-build-output
+          name: ts3hook-mingw64-release
           path: |
             build/**/*.dll
             build/**/*.exe
