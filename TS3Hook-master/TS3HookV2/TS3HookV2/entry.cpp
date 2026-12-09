@@ -89,13 +89,26 @@ static auto process_packet(Packet* packet) -> void
     __asm__ __volatile__ (
         "push %%rax\n\t"
         "push %%rcx\n\t"
-        "mov %%rdi, %%rcx\n\t"
-        "call %P[fn]\n\t"
+        "push %%rdx\n\t"
+        "push %%r8\n\t"
+        "push %%r9\n\t"
+        "push %%r10\n\t"
+        "push %%r11\n\t"
+        "sub $40, %%rsp\n\t"
+        "mov $process_packet, %%rax\n\t"
+        "call *%%rax\n\t"
+        "add $40, %%rsp\n\t"
+        "pop %%r11\n\t"
+        "pop %%r10\n\t"
+        "pop %%r9\n\t"
+        "pop %%r8\n\t"
+        "pop %%rdx\n\t"
         "pop %%rcx\n\t"
         "pop %%rax\n\t"
-        "jmp *%P[ret]\n\t"
+        "mov packet_detour_ret(%%rip), %%rax\n\t"
+        "jmp *%%rax\n\t"
         :
-        : [fn] "i" (process_packet), [ret] "m" (packet_detour_ret)
+        :
         : "memory"
     );
 }
