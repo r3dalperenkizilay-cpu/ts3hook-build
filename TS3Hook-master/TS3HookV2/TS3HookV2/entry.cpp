@@ -95,8 +95,7 @@ static auto process_packet(Packet* packet) -> void
         "push %%r10\n\t"
         "push %%r11\n\t"
         "sub $40, %%rsp\n\t"
-        "mov $process_packet, %%rax\n\t"
-        "call *%%rax\n\t"
+        "call *%[fn]\n\t"
         "add $40, %%rsp\n\t"
         "pop %%r11\n\t"
         "pop %%r10\n\t"
@@ -105,10 +104,9 @@ static auto process_packet(Packet* packet) -> void
         "pop %%rdx\n\t"
         "pop %%rcx\n\t"
         "pop %%rax\n\t"
-        "mov packet_detour_ret(%%rip), %%rax\n\t"
-        "jmp *%%rax\n\t"
+        "jmp *%[ret]\n\t"
         :
-        :
+        : [fn] "r" (&process_packet), [ret] "m" (packet_detour_ret)
         : "memory"
     );
 }
