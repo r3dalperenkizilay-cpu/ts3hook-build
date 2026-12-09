@@ -9,28 +9,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup MSVC
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Configure CMake
+      - name: Configure and Build
+        shell: pwsh
         run: |
-          if (Test-Path "TS3Hook-master/TS3HookV2/CMakeLists.txt") {
-            cmake -S TS3Hook-master/TS3HookV2 -B build -A x64
-          } elseif (Test-Path "TS3Hook-master/TS3HookV2/TS3HookV2/CMakeLists.txt") {
-            cmake -S TS3Hook-master/TS3HookV2/TS3HookV2 -B build -A x64
-          } else {
-            Get-ChildItem -Recurse -Filter CMakeLists.txt
+          $cmakeFile = Get-ChildItem -Recurse -Filter "CMakeLists.txt" |
+            Where-Object { $_.FullName -notmatch "minhook" } |
+            Select-Object -First 1
+
+          if (-not $cmakeFile) {
+            Write-Output "CMakeLists.txt bulunamadi"
             exit 1
           }
 
-      - name: Build Release
-        run: cmake --build build --config Release
+          Write-Output "Proje dizini: $($cmakeFile.DirectoryName)"
+          cmake -S $cmakeFile.DirectoryName -B build -A x64
+          cmake --build build --config Release
 
-      - name: Upload DLL
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ts3hook-x64-release
+          name: ts3hook-build-output
           path: |
             build/**/*.dll
-            TS3Hook-master/**/*.dll
+            build/**/*.exe
