@@ -7,14 +7,14 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
 
-      - name: Configure and Build with MinGW
+      - name: Configure and Build with UCRT64
         shell: msys2 {0}
         run: |
           set -e
@@ -29,10 +29,10 @@ jobs:
           cmake --build build --config Release
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ts3hook-mingw64-release
+          name: ts3hook-ucrt64-release
           path: |
             build/**/*.dll
             build/**/*.exe
