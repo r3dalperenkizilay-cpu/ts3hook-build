@@ -2,6 +2,8 @@
 
 #include <MinHook.h>
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <regex>
 #include <thread>
@@ -84,19 +86,18 @@ static auto process_packet(Packet* packet) -> void
 
 [[gnu::naked]] static auto packet_detour() -> void
 {
-    __asm
-    {
-        push rax
-        push rcx
-
-        mov  rcx, rdi
-        call process_packet
-
-        pop  rcx
-        pop  rax
-
-        jmp  packet_detour_ret
-    }
+    __asm__ __volatile__ (
+        "push %%rax\n\t"
+        "push %%rcx\n\t"
+        "mov %%rdi, %%rcx\n\t"
+        "call %P[fn]\n\t"
+        "pop %%rcx\n\t"
+        "pop %%rax\n\t"
+        "jmp *%P[ret]\n\t"
+        :
+        : [fn] "i" (process_packet), [ret] "m" (packet_detour_ret)
+        : "memory"
+    );
 }
 
 [[gnu::constructor]] static auto Init() -> void
